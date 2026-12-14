@@ -10,7 +10,8 @@ export class BootstrapTokenUseCase {
   async execute(envToken: string | undefined): Promise<'initialized' | 'existing' | 'missing'> {
     const current = await this.tokens.get();
     if (current) {
-      if (!current.expiresAt) await this.tryResolveExpiry(current.accessToken);
+      if (!current.expiresAt && !current.neverExpires)
+        await this.tryResolveExpiry(current.accessToken);
       return 'existing';
     }
     if (!envToken) return 'missing';
@@ -21,7 +22,8 @@ export class BootstrapTokenUseCase {
 
   private async tryResolveExpiry(token: string): Promise<void> {
     try {
-      await this.tokens.setExpiry(await this.instagram.inspectTokenExpiry(token));
+      const info = await this.instagram.inspectToken(token);
+      await this.tokens.setExpiry(info.expiresAt, info.neverExpires);
     } catch {
       // Unknown expiry is tolerated: the daily check will then refresh the token.
     }

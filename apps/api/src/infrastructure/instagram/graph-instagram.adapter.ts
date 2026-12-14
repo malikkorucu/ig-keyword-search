@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { InstagramPort, type RefreshedToken } from '../../application/ports';
+import { InstagramPort, type RefreshedToken, type TokenInfo } from '../../application/ports';
 import { ENV, type Env } from '../../config/env';
 import { InstagramApiError } from '../../domain/instagram-error';
 import type { IgMedia, IgMediaChild } from '../../domain/models';
@@ -71,11 +71,14 @@ export class GraphInstagramAdapter extends InstagramPort {
       throw new InstagramApiError('auth', 'Token exchange yanıtında access_token yok');
     const expiresAt = body.expires_in
       ? new Date(Date.now() + body.expires_in * 1000)
-      : await this.inspectTokenExpiry(body.access_token).catch(() => null);
+      : await this.inspectToken(body.access_token).then(
+          (info) => info.expiresAt,
+          () => null,
+        );
     return { accessToken: body.access_token, expiresAt };
   }
 
-  async inspectTokenExpiry(accessToken: string): Promise<Date | null> {
+  async inspectToken(accessToken: string): Promise<TokenInfo> {
     const body = await this.get<{ data?: { expires_at?: number; is_valid?: boolean } }>(
       '/debug_token',
       {
@@ -84,7 +87,12 @@ export class GraphInstagramAdapter extends InstagramPort {
       },
     );
     const expiresAt = body.data?.expires_at;
-    return expiresAt ? new Date(expiresAt * 1000) : null;
+    return {
+      isValid: body.data?.is_valid === true,
+      // Graph reports `expires_at: 0` for tokens that never expire (system user tokens).
+      expiresAt: expiresAt ? new Date(expiresAt * 1000) : null,
+      neverExpires: expiresAt === 0,
+    };
   }
 
   private async get<T>(path: string, params: Record<string, string>): Promise<T> {

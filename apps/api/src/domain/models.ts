@@ -32,7 +32,10 @@ export interface Settings {
 
 export interface TokenState {
   accessToken: string;
+  /** null = unknown, or the token never expires (see `neverExpires`). */
   expiresAt: Date | null;
+  /** Graph `debug_token` reported `expires_at: 0` (e.g. a system user token). */
+  neverExpires: boolean;
   lastRefreshedAt: Date | null;
   lastRefreshAttemptAt: Date | null;
   lastRefreshError: string | null;

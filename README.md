@@ -51,7 +51,7 @@ packages/shared Panel ve API'nin ortak tipleri + zod şemaları
 | Diğer hesap hataları (ağ, token…)                     | Hesabın `last_error`'ına yazılır, diğer hesaplar devam eder.                                                                                                                                                                  |
 | Tek post hatası                                       | O post `processed`'a yazılmaz (bir sonraki poll'da tekrar denenir), diğerleri devam eder.                                                                                                                                     |
 | OCR                                                   | 3 deneme, exponential backoff (30 sn, 60 sn…). Görsellerin bir kısmı başarısızsa kalanlarla devam edilir; hepsi başarısızsa retry. Denemeler biterse post `ocr_status=failed`.                                                |
-| Token                                                 | Günlük kontrol: kalan süre eşikten (10 gün) azsa `fb_exchange_token` ile yenilenip DB'ye yazılır. Başarısızsa notifier uyarır, dashboard kırmızı. İlk değer `IG_ACCESS_TOKEN`'dan alınır, süresi `debug_token` ile öğrenilir. |
+| Token                                                 | Süresiz token (system user, `debug_token` → `expires_at: 0`) hiç yenilenmez. Süreli token'da günlük kontrol: kalan süre eşikten (10 gün) azsa `fb_exchange_token` denenir; Meta bitiş tarihini uzatmazsa (long-lived user token'larda olan budur) bu da hata sayılır. Hata olursa notifier uyarır, dashboard kırmızı; Ayarlar → "Yeni token" ile yeni token girilir. İlk değer `IG_ACCESS_TOKEN`'dan alınır. |
 
 Tüm tarihler DB'de `timestamptz`, bağlantı `timezone=UTC`, API'de ISO-8601 UTC. Panel tarayıcının yerel saatinde gösterir.
 
@@ -79,7 +79,7 @@ Tüm tarihler DB'de `timestamptz`, bağlantı `timezone=UTC`, API'de ISO-8601 UT
 
 > `business_discovery` sadece **public business/creator** hesapları okuyabilir. Kişisel ya da private hesaplar `#100` döner ve panelde "Erişilemez" görünür.
 >
-> Not: Meta, long-lived user token'ları `fb_exchange_token` ile her zaman uzatmayabilir. Yenileme başarısız olursa dashboard kırmızıya döner. O zaman 4–5. adımlarla yeni bir token alıp `IG_ACCESS_TOKEN`'ı güncelle ve DB'deki kopyayı sıfırla (`DELETE FROM api_token;`, sonra api'yi restart et) ya da "Şimdi yenile"yi dene. Daha kalıcı bir çözüm için bir System User token'ı (Business Manager) kullanılabilir.
+> **Önerilen: süresiz system user token.** Long-lived user token'lar `fb_exchange_token` ile uzatılamaz; Meta aynı token'ı aynı bitiş tarihiyle döner ve 60 gün dolunca token ölür. Kalıcı çözüm: Business Settings → Sistem kullanıcıları → kullanıcı oluştur → Sayfa, app ve Instagram hesabını ata → *Jeton oluştur* (süre: **Asla**, izinler: `instagram_basic`, `pages_show_list`, `pages_read_engagement`, `business_management`). Token'ı panelde Ayarlar → **Yeni token** alanına yapıştır; `debug_token` ile doğrulanıp kaydedilir, restart gerekmez.
 
 ## Lokal çalıştırma
 

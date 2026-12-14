@@ -34,6 +34,7 @@ export class TypeOrmTokenRepository extends TokenRepository {
       {
         accessToken,
         expiresAt,
+        neverExpires: false,
         lastRefreshedAt: at,
         lastRefreshAttemptAt: at,
         lastRefreshError: null,
@@ -45,7 +46,27 @@ export class TypeOrmTokenRepository extends TokenRepository {
     await this.repo.update({ id: ROW_ID }, { lastRefreshAttemptAt: at, lastRefreshError: error });
   }
 
-  async setExpiry(expiresAt: Date | null): Promise<void> {
-    await this.repo.update({ id: ROW_ID }, { expiresAt });
+  async setExpiry(expiresAt: Date | null, neverExpires: boolean): Promise<void> {
+    await this.repo.update({ id: ROW_ID }, { expiresAt, neverExpires });
+  }
+
+  async replace(
+    accessToken: string,
+    expiresAt: Date | null,
+    neverExpires: boolean,
+    at: Date,
+  ): Promise<void> {
+    await this.repo.upsert(
+      {
+        id: ROW_ID,
+        accessToken,
+        expiresAt,
+        neverExpires,
+        lastRefreshedAt: at,
+        lastRefreshAttemptAt: at,
+        lastRefreshError: null,
+      },
+      ['id'],
+    );
   }
 }

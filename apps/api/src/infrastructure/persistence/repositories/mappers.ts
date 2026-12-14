@@ -30,6 +30,7 @@ export const toSettings = (e: AppSettingsEntity): Settings => ({
 export const toToken = (e: ApiTokenEntity): TokenState => ({
   accessToken: e.accessToken,
   expiresAt: e.expiresAt,
+  neverExpires: e.neverExpires,
   lastRefreshedAt: e.lastRefreshedAt,
   lastRefreshAttemptAt: e.lastRefreshAttemptAt,
   lastRefreshError: e.lastRefreshError,

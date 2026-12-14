@@ -10,6 +10,7 @@ export function toTokenStatus(token: TokenState | null, now: Date): TokenStatusD
     return {
       configured: false,
       expiresAt: null,
+      neverExpires: false,
       daysLeft: null,
       lastRefreshedAt: null,
       lastRefreshAttemptAt: null,
@@ -22,6 +23,7 @@ export function toTokenStatus(token: TokenState | null, now: Date): TokenStatusD
   return {
     configured: true,
     expiresAt: token.expiresAt?.toISOString() ?? null,
+    neverExpires: token.neverExpires,
     daysLeft: days === null ? null : Math.floor(days),
     lastRefreshedAt: token.lastRefreshedAt?.toISOString() ?? null,
     lastRefreshAttemptAt: token.lastRefreshAttemptAt?.toISOString() ?? null,

@@ -45,6 +45,7 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
     rateLimitPauseMinutes: s.rateLimitPauseMinutes,
   });
   const [formError, setFormError] = useState<string | null>(null);
+  const [newToken, setNewToken] = useState('');
   const dirty = (Object.keys(form) as Array<keyof FormState>).some((k) => form[k] !== s[k]);
 
   const save = (e: FormEvent) => {
@@ -58,6 +59,17 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
     m.update.mutate(parsed.data, {
       onSuccess: () => toast("Ayarlar kaydedildi — bir sonraki poll'da geçerli"),
       onError: (err) => setFormError(err.message),
+    });
+  };
+
+  const saveToken = (e: FormEvent) => {
+    e.preventDefault();
+    m.replaceToken.mutate(newToken, {
+      onSuccess: (r) => {
+        toast(r.message, r.replaced ? 'success' : 'error');
+        if (r.replaced) setNewToken('');
+      },
+      onError: (err) => toast(err.message, 'error'),
     });
   };
 
@@ -201,10 +213,10 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
               </dd>
               <dt className="text-slate-500">Kalan gün</dt>
               <dd className={token.critical ? 'font-semibold text-rose-600' : ''}>
-                {token.daysLeft ?? 'bilinmiyor'}
+                {token.neverExpires ? 'Süresiz' : (token.daysLeft ?? 'bilinmiyor')}
               </dd>
               <dt className="text-slate-500">Bitiş</dt>
-              <dd>{formatDateTime(token.expiresAt)}</dd>
+              <dd>{token.neverExpires ? 'Yok' : formatDateTime(token.expiresAt)}</dd>
               <dt className="text-slate-500">Son yenileme</dt>
               <dd>{formatDateTime(token.lastRefreshedAt)}</dd>
               <dt className="text-slate-500">Son deneme</dt>
@@ -215,17 +227,38 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
                 {token.lastRefreshError}
               </p>
             )}
-            <Button
-              loading={m.refreshToken.isPending}
-              onClick={() =>
-                m.refreshToken.mutate(undefined, {
-                  onSuccess: (r) => toast(r.message, r.refreshed ? 'success' : 'error'),
-                  onError: (e) => toast(e.message, 'error'),
-                })
-              }
-            >
-              Şimdi yenile
-            </Button>
+            {!token.neverExpires && (
+              <Button
+                loading={m.refreshToken.isPending}
+                onClick={() =>
+                  m.refreshToken.mutate(undefined, {
+                    onSuccess: (r) => toast(r.message, r.refreshed ? 'success' : 'error'),
+                    onError: (e) => toast(e.message, 'error'),
+                  })
+                }
+              >
+                Şimdi yenile
+              </Button>
+            )}
+            <form onSubmit={saveToken} className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+              <Label hint="(tercihen süresiz system user token)">Yeni token</Label>
+              <Input
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="EAAG…"
+                value={newToken}
+                onChange={(e) => setNewToken(e.target.value)}
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={newToken.trim().length < 20}
+                loading={m.replaceToken.isPending}
+              >
+                Doğrula ve kaydet
+              </Button>
+            </form>
           </Card>
         </div>
       </div>

@@ -56,11 +56,13 @@ export function DashboardPage() {
         />
         <Stat
           label="Token kalan gün"
-          value={token.daysLeft ?? '?'}
+          value={token.neverExpires ? '∞' : (token.daysLeft ?? '?')}
           hint={
             token.lastRefreshError
               ? 'Son yenileme başarısız'
-              : `Bitiş: ${formatDateTime(token.expiresAt)}`
+              : token.neverExpires
+                ? 'Süresiz token'
+                : `Bitiş: ${formatDateTime(token.expiresAt)}`
           }
           tone={token.critical ? 'red' : undefined}
         />

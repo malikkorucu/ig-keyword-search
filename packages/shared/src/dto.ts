@@ -82,6 +82,8 @@ export interface SettingsDto {
 export interface TokenStatusDto {
   configured: boolean;
   expiresAt: IsoDate | null;
+  /** System user tokens: no expiry, never refreshed. */
+  neverExpires: boolean;
   daysLeft: number | null;
   lastRefreshedAt: IsoDate | null;
   lastRefreshAttemptAt: IsoDate | null;
@@ -120,6 +122,12 @@ export interface VerifyAccountResultDto {
 
 export interface TokenRefreshResultDto {
   refreshed: boolean;
+  message: string;
+  token: TokenStatusDto;
+}
+
+export interface TokenReplaceResultDto {
+  replaced: boolean;
   message: string;
   token: TokenStatusDto;
 }

@@ -28,6 +28,7 @@ import {
 import { BootstrapTokenUseCase } from './application/use-cases/bootstrap-token.use-case';
 import { RecordMatchService } from './application/use-cases/record-match.service';
 import { RefreshTokenUseCase } from './application/use-cases/refresh-token.use-case';
+import { ReplaceTokenUseCase } from './application/use-cases/replace-token.use-case';
 import { RunPollUseCase } from './application/use-cases/run-poll.use-case';
 import { VerifyAccountUseCase } from './application/use-cases/verify-account.use-case';
 import { ENV, type Env, loadEnv } from './config/env';
@@ -116,6 +117,12 @@ const useCaseProviders: Provider[] = [
       c: ClockPort,
     ) => new RefreshTokenUseCase(t, s, i, n, c),
     inject: [TokenRepository, SettingsRepository, InstagramPort, NotifierPort, ClockPort],
+  },
+  {
+    provide: ReplaceTokenUseCase,
+    useFactory: (t: TokenRepository, i: InstagramPort, c: ClockPort) =>
+      new ReplaceTokenUseCase(t, i, c),
+    inject: [TokenRepository, InstagramPort, ClockPort],
   },
   {
     provide: BootstrapTokenUseCase,

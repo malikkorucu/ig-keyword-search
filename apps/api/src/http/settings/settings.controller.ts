@@ -1,7 +1,10 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import {
+  type ReplaceTokenInput,
+  replaceTokenSchema,
   type SettingsDto,
   type TokenRefreshResultDto,
+  type TokenReplaceResultDto,
   type TokenStatusDto,
   type UpdateSettingsInput,
   updateSettingsSchema,
@@ -13,6 +16,7 @@ import {
   TokenRepository,
 } from '../../application/ports';
 import { RefreshTokenUseCase } from '../../application/use-cases/refresh-token.use-case';
+import { ReplaceTokenUseCase } from '../../application/use-cases/replace-token.use-case';
 import { toTokenStatus } from '../../application/use-cases/token-status';
 import { PollSchedulerService } from '../../infrastructure/scheduler/poll-scheduler.service';
 import { presentSettings } from '../common/presenters';
@@ -24,6 +28,7 @@ export class SettingsController {
     private readonly settings: SettingsRepository,
     private readonly tokens: TokenRepository,
     private readonly refreshToken: RefreshTokenUseCase,
+    private readonly replaceToken: ReplaceTokenUseCase,
     private readonly queue: JobQueuePort,
     private readonly scheduler: PollSchedulerService,
     private readonly clock: ClockPort,
@@ -56,6 +61,15 @@ export class SettingsController {
   @HttpCode(HttpStatus.OK)
   async refresh(): Promise<TokenRefreshResultDto> {
     const result = await this.refreshToken.execute({ force: true });
+    return { ...result, token: toTokenStatus(await this.tokens.get(), this.clock.now()) };
+  }
+
+  @Post('token')
+  @HttpCode(HttpStatus.OK)
+  async replace(
+    @Body(new ZodValidationPipe(replaceTokenSchema)) body: ReplaceTokenInput,
+  ): Promise<TokenReplaceResultDto> {
+    const result = await this.replaceToken.execute(body.accessToken);
     return { ...result, token: toTokenStatus(await this.tokens.get(), this.clock.now()) };
   }
 

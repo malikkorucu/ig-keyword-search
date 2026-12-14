@@ -26,6 +26,7 @@ function setup(
   const tokens = new InMemoryTokens({
     accessToken: 'tok',
     expiresAt: new Date('2026-12-01T00:00:00Z'),
+    neverExpires: false,
     lastRefreshedAt: null,
     lastRefreshAttemptAt: null,
     lastRefreshError: null,
