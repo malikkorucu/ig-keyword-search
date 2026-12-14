@@ -38,6 +38,11 @@ export const updateSettingsSchema = z
   .refine((v) => Object.keys(v).length > 0, 'En az bir alan gönderilmeli');
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 
+export const replaceTokenSchema = z.object({
+  accessToken: z.string().trim().min(20, 'Token çok kısa').max(1000),
+});
+export type ReplaceTokenInput = z.infer<typeof replaceTokenSchema>;
+
 const optionalString = z
   .string()
   .trim()

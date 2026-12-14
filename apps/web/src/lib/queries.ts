@@ -14,6 +14,7 @@ import type {
   TelegramChatDto,
   TelegramStatusDto,
   TokenRefreshResultDto,
+  TokenReplaceResultDto,
   TokenStatusDto,
   UpdateSettingsInput,
   VerifyAccountResultDto,
@@ -133,6 +134,11 @@ export function useSettingsMutations() {
     }),
     refreshToken: useMutation({
       mutationFn: () => api.post<TokenRefreshResultDto>('/settings/token/refresh'),
+      onSuccess,
+    }),
+    replaceToken: useMutation({
+      mutationFn: (accessToken: string) =>
+        api.post<TokenReplaceResultDto>('/settings/token', { accessToken }),
       onSuccess,
     }),
     runPoll: useMutation({

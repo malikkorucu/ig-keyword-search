@@ -34,7 +34,14 @@ export abstract class TokenRepository {
   abstract initialize(accessToken: string, expiresAt: Date | null): Promise<void>;
   abstract saveRefreshed(accessToken: string, expiresAt: Date | null, at: Date): Promise<void>;
   abstract recordRefreshFailure(error: string, at: Date): Promise<void>;
-  abstract setExpiry(expiresAt: Date | null): Promise<void>;
+  abstract setExpiry(expiresAt: Date | null, neverExpires: boolean): Promise<void>;
+  /** A token entered by hand: replaces the stored one and clears refresh state. */
+  abstract replace(
+    accessToken: string,
+    expiresAt: Date | null,
+    neverExpires: boolean,
+    at: Date,
+  ): Promise<void>;
 }
 
 export abstract class KeywordRepository {

@@ -12,6 +12,9 @@ export class ApiTokenEntity {
   @Column({ name: 'expires_at', type: 'timestamptz', nullable: true })
   expiresAt: Date | null;
 
+  @Column({ name: 'never_expires', type: 'boolean', default: false })
+  neverExpires: boolean;
+
   @Column({ name: 'last_refreshed_at', type: 'timestamptz', nullable: true })
   lastRefreshedAt: Date | null;
 

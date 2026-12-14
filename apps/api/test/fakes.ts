@@ -24,6 +24,7 @@ import {
   ProcessedPostRepository,
   type QueueStats,
   type RefreshedToken,
+  type TokenInfo,
   SettingsRepository,
   TokenRepository,
 } from '../src/application/ports';
@@ -99,6 +100,7 @@ export class InMemoryTokens extends TokenRepository {
     this.value ??= {
       accessToken,
       expiresAt,
+      neverExpires: false,
       lastRefreshedAt: null,
       lastRefreshAttemptAt: null,
       lastRefreshError: null,
@@ -108,6 +110,7 @@ export class InMemoryTokens extends TokenRepository {
     this.value = {
       accessToken,
       expiresAt,
+      neverExpires: false,
       lastRefreshedAt: at,
       lastRefreshAttemptAt: at,
       lastRefreshError: null,
@@ -117,8 +120,18 @@ export class InMemoryTokens extends TokenRepository {
     if (this.value)
       this.value = { ...this.value, lastRefreshAttemptAt: at, lastRefreshError: error };
   }
-  async setExpiry(expiresAt: Date | null) {
-    if (this.value) this.value = { ...this.value, expiresAt };
+  async setExpiry(expiresAt: Date | null, neverExpires: boolean) {
+    if (this.value) this.value = { ...this.value, expiresAt, neverExpires };
+  }
+  async replace(accessToken: string, expiresAt: Date | null, neverExpires: boolean, at: Date) {
+    this.value = {
+      accessToken,
+      expiresAt,
+      neverExpires,
+      lastRefreshedAt: at,
+      lastRefreshAttemptAt: at,
+      lastRefreshError: null,
+    };
   }
 }
 
@@ -335,7 +348,7 @@ export class FakeInstagram extends InstagramPort {
   errors = new Map<string, Error>();
   calls: Array<{ username: string; limit: number; token: string }> = [];
   refreshResult: RefreshedToken | Error = { accessToken: 'new-token', expiresAt: null };
-  tokenExpiry: Date | null = null;
+  tokenInfo: TokenInfo | Error = { isValid: true, expiresAt: null, neverExpires: false };
 
   async fetchRecentMedia(username: string, limit: number, accessToken: string) {
     this.calls.push({ username, limit, token: accessToken });
@@ -347,8 +360,9 @@ export class FakeInstagram extends InstagramPort {
     if (this.refreshResult instanceof Error) throw this.refreshResult;
     return this.refreshResult;
   }
-  async inspectTokenExpiry() {
-    return this.tokenExpiry;
+  async inspectToken() {
+    if (this.tokenInfo instanceof Error) throw this.tokenInfo;
+    return this.tokenInfo;
   }
 }
 

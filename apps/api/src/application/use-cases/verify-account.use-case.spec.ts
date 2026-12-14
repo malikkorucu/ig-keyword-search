@@ -13,6 +13,7 @@ function setup(account = makeAccount('target')) {
   const tokens = new InMemoryTokens({
     accessToken: 't',
     expiresAt: null,
+    neverExpires: false,
     lastRefreshedAt: null,
     lastRefreshAttemptAt: null,
     lastRefreshError: null,

@@ -74,7 +74,7 @@ export function Layout() {
             <strong>Token sorunu:</strong>{' '}
             {data.token.lastRefreshError ??
               `Token ${data.token.daysLeft ?? '?'} gün içinde sona eriyor.`}{' '}
-            Ayarlar sayfasından yenileyin.
+            Ayarlar sayfasından yeni bir token girin.
           </div>
         )}
         {data?.pollSuspendedUntil && (

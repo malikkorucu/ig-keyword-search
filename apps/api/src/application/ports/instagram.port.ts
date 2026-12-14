@@ -1,5 +1,12 @@
 import type { IgMedia } from '../../domain/models';
 
+export interface TokenInfo {
+  isValid: boolean;
+  /** null when the token never expires or Graph did not say. */
+  expiresAt: Date | null;
+  neverExpires: boolean;
+}
+
 export interface RefreshedToken {
   accessToken: string;
   expiresAt: Date | null;
@@ -16,6 +23,6 @@ export abstract class InstagramPort {
     accessToken: string,
   ): Promise<IgMedia[]>;
   abstract refreshLongLivedToken(accessToken: string): Promise<RefreshedToken>;
-  /** Expiry of a token as reported by Graph `debug_token` (null = never / unknown). */
-  abstract inspectTokenExpiry(accessToken: string): Promise<Date | null>;
+  /** Validity and expiry of a token as reported by Graph `debug_token`. */
+  abstract inspectToken(accessToken: string): Promise<TokenInfo>;
 }
