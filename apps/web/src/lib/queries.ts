@@ -181,5 +181,9 @@ export function useTelegramMutations() {
         api.post<{ ok: boolean; message: string }>(`/telegram/chats/${id}/test`),
       onSuccess,
     }),
+    testMatch: useMutation({
+      mutationFn: () => api.post<{ ok: boolean; message: string }>('/telegram/test-match'),
+      onSuccess,
+    }),
   };
 }

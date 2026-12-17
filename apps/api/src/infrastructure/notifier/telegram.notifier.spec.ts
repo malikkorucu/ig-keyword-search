@@ -175,6 +175,28 @@ describe('TelegramNotifier', () => {
     expect(chats.results).toEqual({ '1': null });
   });
 
+  it('sends a test match marked as a test, with buttons, and reports failing chats', async () => {
+    const tg = new FakeTelegram();
+    tg.failFor.add('-100bad');
+    const chats = new InMemoryChats([chat('1', '-100ok'), chat('2', '-100bad')]);
+    const result = await new TelegramNotifier(
+      tg,
+      chats,
+      new FakeClock(),
+      new InMemorySettings(),
+    ).sendTestMatch(match);
+
+    expect(tg.sent).toHaveLength(1);
+    expect(tg.sent[0]?.html.startsWith('🧪 <b>TEST</b>')).toBe(true);
+    expect(tg.sent[0]?.buttons?.[0]).toHaveLength(2);
+    expect(result).toEqual({
+      chats: 2,
+      failures: [
+        { chatId: '-100bad', error: 'Forbidden: bot is not a member of the channel chat' },
+      ],
+    });
+  });
+
   it('does nothing without a bot token', async () => {
     const tg = new FakeTelegram(false);
     await new TelegramNotifier(

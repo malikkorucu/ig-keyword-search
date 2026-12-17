@@ -8,7 +8,16 @@ import {
   type NotifierEvent,
   type TelegramButton,
 } from '../../application/ports';
+import type { Match } from '../../domain/models';
 import { formatTelegramMessage, matchButtons } from './telegram-message';
+
+const TEST_HEADER = '🧪 <b>TEST</b> — gerçek eşleşme değil, butonları denemek için\n\n';
+
+export interface TelegramDeliveryResult {
+  /** Active chats the message was attempted on. */
+  chats: number;
+  failures: Array<{ chatId: string; error: string }>;
+}
 
 /** Sends every event to all active Telegram chats; one failing chat does not affect the others. */
 @Injectable()
@@ -25,11 +34,22 @@ export class TelegramNotifier extends NotifierPort {
   }
 
   async notify(event: NotifierEvent): Promise<void> {
-    if (!this.telegram.isConfigured()) return;
-    const chats = await this.chats.findActive();
-    if (chats.length === 0) return;
+    await this.deliver(event);
+  }
 
-    const text = formatTelegramMessage(event);
+  /** A match alert exactly as the real one looks (buttons included), marked as a test. */
+  sendTestMatch(match: Match): Promise<TelegramDeliveryResult> {
+    return this.deliver({ type: 'match', match }, TEST_HEADER);
+  }
+
+  private async deliver(event: NotifierEvent, header = ''): Promise<TelegramDeliveryResult> {
+    const result: TelegramDeliveryResult = { chats: 0, failures: [] };
+    if (!this.telegram.isConfigured()) return result;
+    const chats = await this.chats.findActive();
+    result.chats = chats.length;
+    if (chats.length === 0) return result;
+
+    const text = header + formatTelegramMessage(event);
     const buttons = await this.buttonsFor(event);
     await Promise.all(
       chats.map(async (chat) => {
@@ -39,10 +59,12 @@ export class TelegramNotifier extends NotifierPort {
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           this.logger.error(`${chat.chatId} gönderilemedi: ${message}`);
+          result.failures.push({ chatId: chat.chatId, error: message });
           await this.chats.recordResult(chat.id, message, this.clock.now());
         }
       }),
     );
+    return result;
   }
 
   private async buttonsFor(event: NotifierEvent): Promise<TelegramButton[][] | undefined> {

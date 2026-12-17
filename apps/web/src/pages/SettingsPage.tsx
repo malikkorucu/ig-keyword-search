@@ -14,7 +14,7 @@ import {
   Toggle,
 } from '../components/ui';
 import { formatDateTime, fromNow } from '../lib/format';
-import { useSettings, useSettingsMutations } from '../lib/queries';
+import { useSettings, useSettingsMutations, useTelegramMutations } from '../lib/queries';
 
 type FormState = Pick<
   SettingsDto,
@@ -35,6 +35,7 @@ export function SettingsPage() {
 
 function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSettings>['data']> }) {
   const m = useSettingsMutations();
+  const tg = useTelegramMutations();
   const toast = useToast();
   const s = data.settings;
   const token = data.token;
@@ -178,6 +179,7 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
               <p className="text-xs text-slate-500">
                 Her eşleşme bildiriminin altında <b>📋 Mesajı kopyala</b> ve{' '}
                 <b>💬 Instagram&apos;da DM aç</b> butonları çıkar. Kopyala, aç, yapıştır ve gönder.
+                Test gönderimi <b>kaydedilmiş</b> şablonu kullanır.
               </p>
               <label className="block">
                 <Label hint={`({kullanici}, {kelime}, {link} · en fazla ${DM_TEXT_MAX} karakter)`}>
@@ -194,7 +196,20 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
                 <span className="font-medium text-slate-500">Önizleme: </span>
                 {dmPreview || '—'}
               </div>
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  loading={tg.testMatch.isPending}
+                  title="Kayıtlı şablonla örnek bir eşleşme bildirimini aktif Telegram sohbetlerine gönderir"
+                  onClick={() =>
+                    tg.testMatch.mutate(undefined, {
+                      onSuccess: (r) => toast(r.message, r.ok ? 'success' : 'error'),
+                      onError: (err) => toast(err.message, 'error'),
+                    })
+                  }
+                >
+                  Telegram&apos;a test gönder
+                </Button>
                 <Button
                   type="submit"
                   variant="primary"
