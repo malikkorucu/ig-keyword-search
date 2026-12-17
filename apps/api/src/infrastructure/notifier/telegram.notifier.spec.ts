@@ -1,10 +1,13 @@
-import { FakeClock, RecordingNotifier } from '../../../test/fakes';
+import { renderDmTemplate } from '@igw/shared';
+import { FakeClock, InMemorySettings, RecordingNotifier } from '../../../test/fakes';
 import {
   NotifierPort,
   TelegramChatRepository,
   TelegramPort,
+  type TelegramButton,
   type TelegramChatInfo,
 } from '../../application/ports';
+import { TelegramApiError } from '../telegram/telegram-bot.adapter';
 import type { Match, TelegramChat } from '../../domain/models';
 import { CompositeNotifier } from './composite.notifier';
 import { formatTelegramMessage } from './telegram-message';
@@ -26,8 +29,9 @@ const match: Match = {
 };
 
 class FakeTelegram extends TelegramPort {
-  sent: Array<{ chatId: string; html: string }> = [];
+  sent: Array<{ chatId: string; html: string; buttons?: TelegramButton[][] }> = [];
   failFor = new Set<string>();
+  rejectButtons = false;
   constructor(private readonly configured = true) {
     super();
   }
@@ -37,10 +41,12 @@ class FakeTelegram extends TelegramPort {
   async getBotUsername() {
     return 'TestBot';
   }
-  async sendMessage(chatId: string, html: string) {
+  async sendMessage(chatId: string, html: string, buttons?: TelegramButton[][]) {
     if (this.failFor.has(chatId))
-      throw new Error('Forbidden: bot is not a member of the channel chat');
-    this.sent.push({ chatId, html });
+      throw new TelegramApiError('Forbidden: bot is not a member of the channel chat', 403);
+    if (buttons && this.rejectButtons)
+      throw new TelegramApiError('Bad Request: BUTTON_TYPE_INVALID', 400);
+    this.sent.push({ chatId, html, buttons });
   }
   async discoverChats(): Promise<TelegramChatInfo[]> {
     return [];
@@ -124,7 +130,10 @@ describe('TelegramNotifier', () => {
       chat('2', '-100bad'),
       chat('3', '-100off', false),
     ]);
-    await new TelegramNotifier(tg, chats, new FakeClock()).notify({ type: 'match', match });
+    await new TelegramNotifier(tg, chats, new FakeClock(), new InMemorySettings()).notify({
+      type: 'match',
+      match,
+    });
 
     expect(tg.sent.map((s) => s.chatId)).toEqual(['-100ok']);
     expect(chats.results).toEqual({
@@ -133,17 +142,70 @@ describe('TelegramNotifier', () => {
     });
   });
 
+  it('offers the rendered DM text and a DM link under a match alert', async () => {
+    const tg = new FakeTelegram();
+    const settings = new InMemorySettings();
+    await settings.update({ dmTemplate: 'Selam {kullanıcı}, {kelime} için yazıyorum' });
+    await new TelegramNotifier(
+      tg,
+      new InMemoryChats([chat('1', '-100ok')]),
+      new FakeClock(),
+      settings,
+    ).notify({ type: 'match', match });
+
+    expect(tg.sent[0]?.buttons).toEqual([
+      [
+        { text: '📋 Mesajı kopyala', copyText: 'Selam @otel_<x>, alanya, side için yazıyorum' },
+        { text: "💬 Instagram'da DM aç", url: 'https://ig.me/m/otel_%3Cx%3E' },
+      ],
+    ]);
+  });
+
+  it('still delivers the alert without buttons when Telegram rejects them', async () => {
+    const tg = new FakeTelegram();
+    tg.rejectButtons = true;
+    const chats = new InMemoryChats([chat('1', '-100ok')]);
+    await new TelegramNotifier(tg, chats, new FakeClock(), new InMemorySettings()).notify({
+      type: 'match',
+      match,
+    });
+
+    expect(tg.sent).toHaveLength(1);
+    expect(tg.sent[0]?.buttons).toBeUndefined();
+    expect(chats.results).toEqual({ '1': null });
+  });
+
   it('does nothing without a bot token', async () => {
     const tg = new FakeTelegram(false);
     await new TelegramNotifier(
       tg,
       new InMemoryChats([chat('1', '-100ok')]),
       new FakeClock(),
+      new InMemorySettings(),
     ).notify({
       type: 'match',
       match,
     });
     expect(tg.sent).toHaveLength(0);
+  });
+});
+
+describe('renderDmTemplate', () => {
+  it('fills every placeholder and keeps the text within the copy button limit', () => {
+    expect(
+      renderDmTemplate('{KULLANICI} {kelime} {link}', {
+        username: 'a',
+        keywords: ['x', 'y'],
+        permalink: 'https://i.g/p',
+      }),
+    ).toBe('@a x, y https://i.g/p');
+    const long = renderDmTemplate('{link}', {
+      username: 'a',
+      keywords: [],
+      permalink: 'z'.repeat(300),
+    });
+    expect(long).toHaveLength(256);
+    expect(long.endsWith('…')).toBe(true);
   });
 });
 

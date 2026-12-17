@@ -1,3 +1,4 @@
+import { DM_TEXT_MAX } from './dm-template';
 import { z } from 'zod';
 import { MATCH_SOURCES, MATCH_STATUSES } from './enums';
 
@@ -33,6 +34,11 @@ export const updateSettingsSchema = z
     ocrEnabled: z.boolean(),
     tokenRefreshThresholdDays: z.number().int().min(1).max(59),
     rateLimitPauseMinutes: z.number().int().min(1).max(1440),
+    dmTemplate: z
+      .string()
+      .trim()
+      .min(1, 'Mesaj şablonu boş olamaz')
+      .max(DM_TEXT_MAX, `En fazla ${DM_TEXT_MAX} karakter`),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'En az bir alan gönderilmeli');

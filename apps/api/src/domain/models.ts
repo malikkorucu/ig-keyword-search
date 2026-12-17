@@ -25,6 +25,7 @@ export interface Settings {
   ocrEnabled: boolean;
   tokenRefreshThresholdDays: number;
   rateLimitPauseMinutes: number;
+  dmTemplate: string;
   pollSuspendedUntil: Date | null;
   pollSuspendReason: string | null;
   updatedAt: Date;

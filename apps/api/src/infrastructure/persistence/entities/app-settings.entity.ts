@@ -21,6 +21,9 @@ export class AppSettingsEntity {
   @Column({ name: 'rate_limit_pause_minutes', type: 'int' })
   rateLimitPauseMinutes: number;
 
+  @Column({ name: 'dm_template', type: 'text' })
+  dmTemplate: string;
+
   @Column({ name: 'poll_suspended_until', type: 'timestamptz', nullable: true })
   pollSuspendedUntil: Date | null;
 

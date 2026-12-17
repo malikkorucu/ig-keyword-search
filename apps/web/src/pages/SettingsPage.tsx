@@ -1,4 +1,4 @@
-import { type SettingsDto, updateSettingsSchema } from '@igw/shared';
+import { DM_TEXT_MAX, type SettingsDto, renderDmTemplate, updateSettingsSchema } from '@igw/shared';
 import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { useToast } from '../components/toast';
 import {
@@ -10,6 +10,7 @@ import {
   Label,
   Loading,
   PageHeader,
+  Textarea,
   Toggle,
 } from '../components/ui';
 import { formatDateTime, fromNow } from '../lib/format';
@@ -46,6 +47,12 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [newToken, setNewToken] = useState('');
+  const [dmTemplate, setDmTemplate] = useState(s.dmTemplate);
+  const dmPreview = renderDmTemplate(dmTemplate, {
+    username: 'ornek_hesap',
+    keywords: ['alanya'],
+    permalink: 'https://www.instagram.com/p/ABC123/',
+  });
   const dirty = (Object.keys(form) as Array<keyof FormState>).some((k) => form[k] !== s[k]);
 
   const save = (e: FormEvent) => {
@@ -69,6 +76,17 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
         toast(r.message, r.replaced ? 'success' : 'error');
         if (r.replaced) setNewToken('');
       },
+      onError: (err) => toast(err.message, 'error'),
+    });
+  };
+
+  const saveDmTemplate = (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = updateSettingsSchema.safeParse({ dmTemplate });
+    if (!parsed.success)
+      return toast(parsed.error.issues[0]?.message ?? 'Geçersiz şablon', 'error');
+    m.update.mutate(parsed.data, {
+      onSuccess: () => toast('DM şablonu kaydedildi — sonraki eşleşmelerde kullanılacak'),
       onError: (err) => toast(err.message, 'error'),
     });
   };
@@ -155,6 +173,40 @@ function SettingsView({ data }: { data: NonNullable<ReturnType<typeof useSetting
         </Card>
 
         <div className="space-y-6">
+          <Card title="Telegram DM mesajı">
+            <form onSubmit={saveDmTemplate} className="space-y-3">
+              <p className="text-xs text-slate-500">
+                Her eşleşme bildiriminin altında <b>📋 Mesajı kopyala</b> ve{' '}
+                <b>💬 Instagram&apos;da DM aç</b> butonları çıkar. Kopyala, aç, yapıştır ve gönder.
+              </p>
+              <label className="block">
+                <Label hint={`({kullanici}, {kelime}, {link} · en fazla ${DM_TEXT_MAX} karakter)`}>
+                  Hazır mesaj
+                </Label>
+                <Textarea
+                  rows={4}
+                  maxLength={DM_TEXT_MAX}
+                  value={dmTemplate}
+                  onChange={(e) => setDmTemplate(e.target.value)}
+                />
+              </label>
+              <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs break-words whitespace-pre-wrap text-slate-600">
+                <span className="font-medium text-slate-500">Önizleme: </span>
+                {dmPreview || '—'}
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={dmTemplate.trim() === s.dmTemplate || !dmTemplate.trim()}
+                  loading={m.update.isPending}
+                >
+                  Kaydet
+                </Button>
+              </div>
+            </form>
+          </Card>
+
           <Card title="Çalıştırma">
             <dl className="mb-4 grid grid-cols-2 gap-y-2 text-sm">
               <dt className="text-slate-500">Sonraki poll</dt>
