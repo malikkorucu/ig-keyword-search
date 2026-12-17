@@ -20,8 +20,16 @@ import {
   type UpdateTelegramChatInput,
   updateTelegramChatSchema,
 } from '@igw/shared';
-import { ClockPort, TelegramChatRepository, TelegramPort } from '../../application/ports';
+import {
+  AccountRepository,
+  ClockPort,
+  MatchRepository,
+  TelegramChatRepository,
+  TelegramPort,
+} from '../../application/ports';
+import type { Match } from '../../domain/models';
 import { escapeHtml } from '../../infrastructure/notifier/telegram-message';
+import { TelegramNotifier } from '../../infrastructure/notifier/telegram.notifier';
 import { presentTelegramChat } from '../common/presenters';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 
@@ -31,6 +39,9 @@ export class TelegramController {
     private readonly telegram: TelegramPort,
     private readonly chats: TelegramChatRepository,
     private readonly clock: ClockPort,
+    private readonly notifier: TelegramNotifier,
+    private readonly matches: MatchRepository,
+    private readonly accounts: AccountRepository,
   ) {}
 
   @Get()
@@ -98,5 +109,49 @@ export class TelegramController {
       await this.chats.recordResult(chat.id, message, now);
       return { ok: false, message: `Gönderilemedi: ${message}` };
     }
+  }
+
+  /** Sends a match alert (with the DM buttons) to every active chat, marked as a test. */
+  @Post('test-match')
+  @HttpCode(HttpStatus.OK)
+  async testMatch(): Promise<{ ok: boolean; message: string }> {
+    if (!this.telegram.isConfigured())
+      return { ok: false, message: 'TELEGRAM_BOT_TOKEN tanımlı değil' };
+    const result = await this.notifier.sendTestMatch(await this.sampleMatch());
+    if (result.chats === 0)
+      return { ok: false, message: 'Aktif Telegram sohbeti yok — Bildirimler sayfasından ekleyin' };
+    if (result.failures.length === result.chats)
+      return { ok: false, message: `Gönderilemedi: ${result.failures[0]?.error ?? ''}` };
+    return {
+      ok: true,
+      message:
+        result.failures.length > 0
+          ? `${result.chats - result.failures.length}/${result.chats} sohbete gönderildi`
+          : `Test bildirimi ${result.chats} sohbete gönderildi`,
+    };
+  }
+
+  /** The latest real match, or a sample on a watched account so the DM link opens a real profile. */
+  private async sampleMatch(): Promise<Match> {
+    const [latest] = (
+      await this.matches.list({ accountId: undefined, keyword: undefined, page: 1, pageSize: 1 })
+    ).items;
+    if (latest) return latest;
+    const [account] = await this.accounts.list();
+    const now = this.clock.now();
+    return {
+      id: 'test',
+      postId: 'test',
+      accountId: account?.id ?? null,
+      username: account?.username ?? 'instagram',
+      keywords: ['test'],
+      source: 'text',
+      snippet: 'Örnek post metni — bu bir test bildirimidir.',
+      ocrText: null,
+      permalink: `https://www.instagram.com/${account?.username ?? 'instagram'}/`,
+      postedAt: now,
+      detectedAt: now,
+      status: 'new',
+    };
   }
 }
