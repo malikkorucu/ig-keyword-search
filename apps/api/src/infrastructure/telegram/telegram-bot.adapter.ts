@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { TelegramPort, type TelegramChatInfo } from '../../application/ports';
+import { TelegramPort, type TelegramButton, type TelegramChatInfo } from '../../application/ports';
 import { ENV, type Env } from '../../config/env';
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -55,12 +55,23 @@ export class TelegramBotAdapter extends TelegramPort {
     return this.botUsername;
   }
 
-  async sendMessage(chatId: string, html: string): Promise<void> {
+  async sendMessage(chatId: string, html: string, buttons?: TelegramButton[][]): Promise<void> {
     const body = {
       chat_id: chatId,
       text: html,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
+      ...(buttons?.length && {
+        reply_markup: {
+          inline_keyboard: buttons.map((row) =>
+            row.map((b) =>
+              'url' in b
+                ? { text: b.text, url: b.url }
+                : { text: b.text, copy_text: { text: b.copyText } },
+            ),
+          ),
+        },
+      }),
     };
     try {
       await this.call('sendMessage', body);

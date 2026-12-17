@@ -1,4 +1,6 @@
-import type { NotifierEvent } from '../../application/ports';
+import { renderDmTemplate } from '@igw/shared';
+import type { NotifierEvent, TelegramButton } from '../../application/ports';
+import type { Match } from '../../domain/models';
 
 const SNIPPET_MAX = 600;
 const OCR_MAX = 400;
@@ -58,4 +60,16 @@ export function formatTelegramMessage(event: NotifierEvent): string {
         `${istanbulTime(event.until)} tarihine kadar.`,
       ].join('\n');
   }
+}
+
+/** "Copy DM text" + "open the DM in Instagram" buttons for a match alert. */
+export function matchButtons(match: Match, dmTemplate: string): TelegramButton[][] {
+  const copyText = renderDmTemplate(dmTemplate, match);
+  const dmUrl = `https://ig.me/m/${encodeURIComponent(match.username)}`;
+  return [
+    [
+      ...(copyText ? [{ text: '📋 Mesajı kopyala', copyText }] : []),
+      { text: "💬 Instagram'da DM aç", url: dmUrl },
+    ],
+  ];
 }

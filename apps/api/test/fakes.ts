@@ -65,6 +65,7 @@ export const defaultSettings = (): Settings => ({
   ocrEnabled: true,
   tokenRefreshThresholdDays: 10,
   rateLimitPauseMinutes: 60,
+  dmTemplate: 'Merhaba {kullanici}',
   pollSuspendedUntil: null,
   pollSuspendReason: null,
   updatedAt: new Date('2026-10-01T00:00:00Z'),

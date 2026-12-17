@@ -22,6 +22,7 @@ export const toSettings = (e: AppSettingsEntity): Settings => ({
   ocrEnabled: e.ocrEnabled,
   tokenRefreshThresholdDays: e.tokenRefreshThresholdDays,
   rateLimitPauseMinutes: e.rateLimitPauseMinutes,
+  dmTemplate: e.dmTemplate,
   pollSuspendedUntil: e.pollSuspendedUntil,
   pollSuspendReason: e.pollSuspendReason,
   updatedAt: e.updatedAt,

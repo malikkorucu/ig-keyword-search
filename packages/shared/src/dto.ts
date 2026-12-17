@@ -74,6 +74,8 @@ export interface SettingsDto {
   ocrEnabled: boolean;
   tokenRefreshThresholdDays: number;
   rateLimitPauseMinutes: number;
+  /** Ready-made DM text offered on Telegram match alerts. */
+  dmTemplate: string;
   pollSuspendedUntil: IsoDate | null;
   pollSuspendReason: string | null;
   updatedAt: IsoDate;
